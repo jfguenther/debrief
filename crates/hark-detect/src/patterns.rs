@@ -253,6 +253,9 @@ title_any = ["Meet - "]
             assert!(p.match_windows(&[w("ms-teams.exe", t)]).is_none(), "{t}");
         }
         assert!(p.match_windows(&[w("msedge.exe", "Chat | Sam Lee | Microsoft Teams - Microsoft Edge")]).is_none());
+        // Issue #7: a toast notification is a window titled just "Microsoft Teams".
+        assert!(p.match_windows(&[w("ms-teams.exe", "Microsoft Teams")]).is_none());
+        assert!(p.match_windows(&[w("ms-teams.exe", "microsoft teams")]).is_none());
         for t in ["Meeting join | Q4 planning | Microsoft Teams", "Q4 planning | Microsoft Teams", "Chat about pricing | Microsoft Teams"] {
             assert_eq!(p.match_windows(&[w("ms-teams.exe", t)]).map(|d| d.app), Some("teams".to_string()), "{t}");
         }
@@ -263,12 +266,12 @@ title_any = ["Meet - "]
         let p = PatternSet::builtin();
         let all = p.match_all(&[
             w("chrome.exe", "Inbox - Gmail"),
-            w("ms-teams.exe", "Microsoft Teams"),
+            w("ms-teams.exe", "Weekly sync | Microsoft Teams"),
             w("ms-teams.exe", "Q4 planning | Microsoft Teams"),
             w("zoom.exe", "Zoom Meeting"),
         ]);
         let titles: Vec<_> = all.iter().map(|d| d.title.as_str()).collect();
-        assert_eq!(titles, ["Zoom Meeting", "Microsoft Teams", "Q4 planning | Microsoft Teams"]);
+        assert_eq!(titles, ["Zoom Meeting", "Weekly sync | Microsoft Teams", "Q4 planning | Microsoft Teams"]);
     }
 
     #[test]
