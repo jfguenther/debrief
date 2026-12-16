@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix: Teams toast notifications no longer set off the Record? popup** ([#7](https://github.com/Dallenlol/debrief/issues/7)). A Teams notification is a window titled just "Microsoft Teams", which counted as a call. That bare title no longer matches; call windows (`<meeting> | Microsoft Teams`, `Meeting join | ...`) are unaffected.
+
 ## 0.6.1 - 2026-12-08
 
 - **Fix: Debrief opens on Macs without Homebrew's OpenSSL** ([#4](https://github.com/Dallenlol/debrief/issues/4)). The 0.6.0 Mac app quit at launch with "Library not loaded: libssl.4.dylib": the AI library had linked the build machine's Homebrew OpenSSL, which isn't in the app. Mac builds now leave OpenSSL out (Debrief never used it), and every Mac build fails if any bundled file links a library outside the app and macOS.
