@@ -15,7 +15,8 @@ label = "Microsoft Teams"
 process = ["ms-teams.exe", "teams.exe", "microsoft teams", "msteams"]
 title_regex = '(?i)(\| Microsoft Teams$|^Microsoft Teams$|Meeting|Call)'
 # Teams tabs share the call window's "| Microsoft Teams" suffix (issue #2).
-title_exclude_regex = '(?i)^(\(\d+\) )?(Chat|Activity|Search|Calendar|Calls|Teams|Files|Apps|OneDrive|Planner|Shifts|Approvals|Assignments|Communities|People|Copilot|Settings|Help|Notifications) \|'
+# Toast notifications are windows titled exactly "Microsoft Teams" (issue #7).
+title_exclude_regex = '(?i)^Microsoft Teams$|^(\(\d+\) )?(Chat|Activity|Search|Calendar|Calls|Teams|Files|Apps|OneDrive|Planner|Shifts|Approvals|Assignments|Communities|People|Copilot|Settings|Help|Notifications) \|'
 
 [[pattern]]
 app = "meet"
