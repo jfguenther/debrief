@@ -89,7 +89,9 @@ function RecordPrompt() {
 
   const keyOf = (t: VideoTarget) => (t.kind === "monitor" ? `m:${t.index}` : `w:${t.title}`);
   const selected = sources.find((s) => target && keyOf(s.target) === keyOf(target)) ?? null;
-  const canAppAudio = (isWindows || isMac) && selected?.pid != null;
+  // Windows returns silence when asked for Teams' call audio alone, so it is not offered.
+  const teamsOnWindows = isWindows && det?.app === "teams";
+  const canAppAudio = (isWindows || isMac) && selected?.pid != null && !teamsOnWindows;
 
   useEffect(() => {
     const loadVideo = () => void cmd.getSettings().then((s) => setVideo(s.video_enabled));
@@ -205,7 +207,7 @@ function RecordPrompt() {
       )}
       <div className="mt-1.5 flex items-center gap-3 text-[11px] text-ink-3" role="radiogroup" aria-label="Which audio to capture">
         <span className="shrink-0">Audio</span>
-        <label className={`inline-flex items-center gap-1 ${canAppAudio ? "" : "opacity-50"}`} title={canAppAudio ? (isMac ? "Only what this app plays (macOS 14.2+). For a call in Safari use Everything playing." : "Only what this app plays - no music or notifications from other apps") : isWindows || isMac ? "Pick a window to capture just that app" : "Per-app audio needs Windows or macOS; all system audio is recorded"}>
+        <label className={`inline-flex items-center gap-1 ${canAppAudio ? "" : "opacity-50"}`} title={canAppAudio ? (isMac ? "Only what this app plays (macOS 14.2+). For a call in Safari use Everything playing." : "Only what this app plays - no music or notifications from other apps") : teamsOnWindows ? "Windows can't record Teams calls on their own, so everything playing is recorded" : isWindows || isMac ? "Pick a window to capture just that app" : "Per-app audio needs Windows or macOS; all system audio is recorded"}>
           <input type="radio" name="audio" checked={canAppAudio && appAudio} disabled={!canAppAudio} onChange={() => setAppAudio(true)} /> This app only
         </label>
         <label className="inline-flex items-center gap-1">
