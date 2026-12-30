@@ -274,8 +274,18 @@ fn open_sys(cfg: &RecordConfig, shared: &Arc<Shared>, on_error: &crate::stream::
     if !cfg.capture_system {
         return None;
     }
+    #[cfg(windows)]
+    let audio_pid = cfg.audio_pid.filter(|&pid| {
+        let alone = crate::process_loopback::can_capture_alone(pid);
+        if !alone {
+            let _ = tx.send(CaptureEvent::Warning("Windows can't record Teams calls on their own; recording all system audio.".into()));
+        }
+        alone
+    });
+    #[cfg(target_os = "macos")]
+    let audio_pid = cfg.audio_pid;
     #[cfg(any(windows, target_os = "macos"))]
-    if let Some(pid) = cfg.audio_pid {
+    if let Some(pid) = audio_pid {
         let sys_shared = shared.clone();
         #[cfg(windows)]
         let open = InputStream::process_loopback;
