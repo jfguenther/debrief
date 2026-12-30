@@ -16,8 +16,6 @@ pub mod recorder;
 pub mod stream;
 pub mod monitors;
 pub mod video;
-#[cfg(any(windows, test))]
-mod webview_host;
 pub mod wav;
 
 pub use devices::{find_device, input_devices, output_devices, AudioDevice};

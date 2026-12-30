@@ -8,7 +8,7 @@
 
 **How long does processing take after a call?** With the CUDA build, an 88-minute call takes about 10 minutes end to end (transcript, speakers, clean-up, summary, search index). On a CPU-only machine Debrief measures how fast each speech model runs and picks the best one that finishes within the recording's own length; speaker detection runs across all cores in parallel and alongside transcription. All of this runs at below-normal priority, so the rest of your computer stays responsive while it works.
 
-**Can it record only the meeting and not my music or notifications?** On Windows, yes: pick the meeting window and leave Audio on "This app only". Debrief uses Windows' per-application audio capture, so other apps never reach the recording. Your mic is always included.
+**Can it record only the meeting and not my music or notifications?** On Windows, for most apps: pick the meeting window and leave Audio on "This app only". Debrief uses Windows' per-application audio capture, so other apps never reach the recording. Teams is the exception: Windows returns silence for its call voices, so Teams calls record everything playing. Your mic is always included.
 
 **What happens if my headset disconnects or the app crashes mid-call?** Debrief switches to the current audio device and keeps recording. If the app dies, the recording is on disk already and is finished automatically the next time Debrief starts.
 

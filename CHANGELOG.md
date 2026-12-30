@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix: Teams calls on Windows record the other people** ([#12](https://github.com/Dallenlol/debrief/issues/12)). Teams plays call voices as "communications" audio, which Windows' per-app capture returns as silence whichever Teams process is picked, so 0.7.0 still recorded only your voice. Teams calls now always record everything the computer plays, and the popup no longer offers "This app only" for them.
+
 ## 0.7.0 - 2026-12-20
 
 - **Start and stop by themselves, if you want** ([#10](https://github.com/Dallenlol/debrief/issues/10)). Two new switches in Settings > Detection, both off by default. *Start recording automatically*: for Teams, Zoom, Google Meet and Slack huddles the call popup counts down 10 seconds with a Cancel button, then records. *Stop when the call ends*: when the call's window closes, a popup counts down 10 seconds with a Keep recording button, then stops. Cancelling, or stopping mid-call, holds for the rest of that call.

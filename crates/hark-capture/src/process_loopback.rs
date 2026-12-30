@@ -4,7 +4,6 @@
 
 use crate::dsp::Resampler;
 use crate::stream::{AudioSink, ErrorSink, StreamError};
-use crate::webview_host::{capture_pid, Proc};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -74,14 +73,17 @@ impl IActivateAudioInterfaceCompletionHandler_Impl for Completion_Impl {
     }
 }
 
+/// False for Teams. It plays call voices as "communications" audio, which process loopback
+/// returns as silence whichever of its processes is targeted (issue #12,
+/// microsoft/Windows-classic-samples#414), so only whole-device loopback hears the call.
+pub fn can_capture_alone(pid: u32) -> bool {
+    let name = exe_name(pid).map(|n| n.to_ascii_lowercase());
+    !matches!(name.as_deref(), Some("ms-teams.exe" | "teams.exe"))
+}
+
 /// Start capturing the audio of `pid` (and its child processes). `on_audio`
 /// receives mono f32 at `target_hz`.
 pub fn open_process_loopback(pid: u32, target_hz: u32, on_audio: AudioSink, on_error: ErrorSink) -> Result<ProcessLoopback, StreamError> {
-    let target = capture_pid(pid, &processes());
-    if target != pid {
-        tracing::info!("process loopback: capturing WebView2 process {target} for app process {pid}");
-    }
-    let pid = target;
     let stop = Arc::new(AtomicBool::new(false));
     let wake = unsafe { CreateEventW(None, false, false, None) }.map_err(|e| StreamError::Cpal(e.to_string()))?;
     let (ready_tx, ready_rx) = crossbeam_channel::bounded::<Result<(), String>>(1);
@@ -110,22 +112,25 @@ pub fn open_process_loopback(pid: u32, target_hz: u32, on_audio: AudioSink, on_e
     }
 }
 
-/// Every running process; empty when Windows refuses the snapshot.
-fn processes() -> Vec<Proc> {
-    let mut out = Vec::new();
+/// Executable base name of `pid`; None when it is gone or Windows refuses the snapshot.
+fn exe_name(pid: u32) -> Option<String> {
+    let mut found = None;
     // SAFETY: the entry is sized as the API requires and the snapshot handle is closed below.
     unsafe {
-        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return out };
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0).ok()?;
         let mut e = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
         let mut more = Process32FirstW(snap, &mut e).is_ok();
         while more {
-            let len = e.szExeFile.iter().position(|c| *c == 0).unwrap_or(e.szExeFile.len());
-            out.push(Proc { pid: e.th32ProcessID, parent: e.th32ParentProcessID, name: String::from_utf16_lossy(&e.szExeFile[..len]) });
+            if e.th32ProcessID == pid {
+                let len = e.szExeFile.iter().position(|c| *c == 0).unwrap_or(e.szExeFile.len());
+                found = Some(String::from_utf16_lossy(&e.szExeFile[..len]));
+                break;
+            }
             more = Process32NextW(snap, &mut e).is_ok();
         }
         let _ = CloseHandle(snap);
     }
-    out
+    found
 }
 
 unsafe fn run(
@@ -241,12 +246,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_snapshot_lists_a_child_under_its_parent() {
+    fn a_running_process_is_named_and_can_be_captured_alone() {
         let mut child = std::process::Command::new("ping").args(["-n", "30", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
-        let procs = processes();
-        let found = procs.iter().find(|p| p.pid == child.id()).map(|p| (p.parent, p.name.to_lowercase()));
+        let name = exe_name(child.id()).map(|n| n.to_lowercase());
+        let alone = can_capture_alone(child.id());
         let _ = child.kill();
         let _ = child.wait();
-        assert_eq!(found, Some((std::process::id(), "ping.exe".into())));
+        assert_eq!(name.as_deref(), Some("ping.exe"));
+        assert!(alone);
     }
 }
