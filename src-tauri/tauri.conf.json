@@ -106,7 +106,7 @@
     "publisher": "Debrief contributors",
     "homepage": "https://dallenlol.github.io/debrief",
     "copyright": "MIT License",
-    "createUpdaterArtifacts": true
+    "createUpdaterArtifacts": false
   },
   "plugins": {
     "updater": {
